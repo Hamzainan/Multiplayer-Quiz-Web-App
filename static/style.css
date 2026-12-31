@@ -1,0 +1,23 @@
+/* Shared page layout and form controls. */
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#202044;font:17px/1.5 system-ui,sans-serif}
+header,main{width:min(1100px,92%);margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #20204422;padding:16px 0}
+header a{font-weight:900;font-size:24px;color:inherit;text-decoration:none;letter-spacing:-1px}
+main{padding:45px 0}small{font:bold 13px monospace;letter-spacing:1px;color:#5544bf}
+.hero,.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:32px;align-items:start;margin-top:20px}.hero{align-items:center;min-height:60vh}
+h1,h2,h3{line-height:1.1;margin:15px 0 24px;letter-spacing:-.045em}h1{font-size:clamp(44px,6vw,82px)}h2{font-size:34px}h3{font-size:23px}
+em,.link{color:#5544d9}.link{font-weight:bold}p{color:#555570}
+section{background:white;border:2px solid #202044;border-radius:22px;box-shadow:5px 6px #202044;padding:clamp(16px,3vw,35px);overflow-wrap:anywhere;min-width:0}
+label{display:block;margin:16px 0;font-weight:600}
+input:not([type=checkbox]),select,button{font:inherit;width:100%;padding:13px;border:2px solid #dedee7;border-radius:12px;margin-top:7px}
+input[type=checkbox]{accent-color:#5847db;width:20px;height:20px;flex-shrink:0}
+button{cursor:pointer;background:#5544d9;color:white;border-color:#5544d9;font-weight:bold}
+button:enabled:hover{filter:brightness(.9)}button:disabled{cursor:default;background:#eceafc;color:#333055;border-color:#eceafc}
+.answer,.light{text-align:left;background:#f1efff;color:#342582}.answer.right{background:#b9f5cf;border-color:#259561}
+details{flex:1;min-width:0}summary{cursor:pointer}progress{accent-color:#5544d9;width:65%}
+/* Stack the room and leaderboard on narrow screens. */
+@media(max-width:760px){.hero,.grid{grid-template-columns:1fr}main{padding:20px 0}}
+.feedback{padding:14px 16px;border-radius:12px;font-weight:750;margin:12px 0}
+.feedback.right,.answer.right{background:#d6f8e4;border-color:#23834b;color:#125d35}
+.feedback.wrong,.answer.wrong{background:#ffe2e2;border-color:#c43843;color:#92212e}
+.feedback.missed{background:#fff0c4;color:#784900}
+.answer:disabled{opacity:1;-webkit-text-fill-color:currentColor}
