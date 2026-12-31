@@ -16,7 +16,7 @@ class Room(Game):
             raise ValueError("This game has already started.")
         if uid == self.owner:
             raise ValueError("Play from another browser profile.")
-        # Joining again from the same session should not add a second player.
+        # Reopening the same alias in this browser keeps the original player.
         if uid in self.players:
             return
         if not name.isalnum() or len(name) > 16:
@@ -52,3 +52,8 @@ def join_room(rooms, code, uid, name):
     if len(code) != 6 or not code.isdigit() or code not in rooms:
         raise ValueError("Room not found.")
     rooms[code].join(uid, name.strip())
+
+
+def player_key(session_id, alias):
+    """Keep each tab's alias tied to the browser that joined the room."""
+    return session_id, alias.strip().casefold()

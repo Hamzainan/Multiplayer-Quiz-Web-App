@@ -44,3 +44,9 @@ class RoomTests(unittest.TestCase):
 
         self.assertEqual(len(self.room.players), 1)
         self.assertEqual(self.room.players["a"]["team"], "Coral")
+
+    def test_tab_identity(self):
+        from rooms import player_key
+        self.assertEqual(player_key("s", " SKY "), player_key("s", "Sky"))
+        self.assertNotEqual(player_key("s", "Sky"), player_key("s", "Mint"))
+        self.assertNotEqual(player_key("s", "Sky"), player_key("t", "Sky"))
