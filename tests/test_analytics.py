@@ -38,3 +38,11 @@ class AnalyticsTests(unittest.TestCase):
 
     def test_blank_is_in_denominator(self):
         self.assertEqual(self.room.statistics()[0][1:], [1, 0, 1, 50.0])
+
+    def test_report_includes_blanks_and_no_session_ids(self):
+        from analytics import report
+        data = report(self.room)
+        self.assertEqual(data["success"], 50)
+        self.assertEqual(data["questions"][0][1:4], [1, 0, 1])
+        self.assertEqual(set(data["players"][0]), {"name", "team", "score"})
+        self.assertEqual(data["teams"], {})
