@@ -10,8 +10,7 @@ class Flow(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.path = Path(temp.name) / "test.db"
-        self.app = create_app(self.path)
+        self.app = create_app(Path(temp.name) / "test.db")
         self.app.testing = True
         for cmd in ["init-db", "seed"]:
             result = self.app.test_cli_runner().invoke(args=[cmd])
@@ -110,37 +109,3 @@ class Flow(unittest.TestCase):
         csv = self.host.get(host + "/results.csv").data
         self.assertIn(b"Sky,Coral,100", csv)
         self.assertIn(b"Mint,Indigo,0", csv)
-
-    def test_history_survives_restart_and_is_local_only(self):
-        self.assertIn(b"No completed games", self.host.get("/history").data)
-        url = self.start(teams="on")
-        self.post(self.a, self.sky, index=0, choice=1)
-        self.post(self.b, self.mint, index=0, choice=0)
-        self.assertEqual(self.host.get("/history/1").status_code, 404)
-        self.post(self.host, url, index=0)
-        self.post(self.host, url, 400, index=0)
-        self.assertEqual(self.host.get("/history/2").status_code, 404)
-        expected = self.host.get(url + "/results.csv").data
-        self.post(self.host, "/save", id=1, delete="yes")
-        client = create_app(self.path).test_client()
-        self.assertIn(b"50.0% correct", client.get("/history").data)
-        detail = client.get("/history/1").data
-        for text in [b"Flask", b"Sky Coral", b"Mint Indigo", b"1 wrong", b"100 pts"]:
-            self.assertIn(text, detail)
-        self.assertEqual(client.get("/history/1/results.csv").data, expected)
-        for route in ["/history", "/history/1", "/history/1/results.csv"]:
-            self.assertEqual(client.get(route, environ_overrides={"REMOTE_ADDR":"192.168.1.3"}).status_code, 403)
-
-    def test_classic_archive_retry(self):
-        import sqlite3
-        url = self.start()
-        self.post(self.a, self.sky, index=0, choice=1)
-        self.post(self.b, self.mint, index=0, choice=1)
-        with patch("app.history.save", side_effect=sqlite3.OperationalError("busy")), self.assertLogs(self.app.logger):
-            self.post(self.host, url, 503, index=0)
-        self.assertIn(b"Show results", self.host.get(url).data)
-        self.post(self.host, url, index=0)
-        data = self.host.get("/history/1").data
-        self.assertIn(b"Classic", data)
-        self.assertIn(b"100.0%", data)
-        self.assertNotIn(b"Coral", data)

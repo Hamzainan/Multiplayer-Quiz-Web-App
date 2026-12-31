@@ -17,21 +17,6 @@
 {% if q %}<button class="light" name="delete" formnovalidate onclick="return confirm('Delete this question?')">Delete</button>{% endif %}
 </form>
 {% endmacro %}
-{% macro chart(data) %}
-<div class="chart">
-<small>OVERALL SUCCESS · {{data.success}}%</small>
-<h3>Question statistics</h3>
-{% for prompt,c,w,b,rate in data.questions %}
-<div class="metric">
-<strong>{{loop.index}}. {{prompt}}</strong>
-<div class="bar" aria-hidden="true">
-{% for count in (c,w,b) %}<span style="flex:{{count}}"></span>{% endfor %}
-</div>
-<div class="counts"><b>{{rate}}%</b><span>{{c}} correct</span><span>{{w}} wrong</span><span>{{b}} blank</span></div>
-</div>
-{% endfor %}
-</div>
-{% endmacro %}
 <main>
 {% if page=='home' %}
 <div class="hero"><div><small>LIVE CLASSROOM QUIZ</small><h1>Think fast.<br><em>Play together.</em></h1>
@@ -44,7 +29,7 @@
 {% elif page=='error' %}
 <section><h2>{{message}}</h2><button onclick="history.back()">Go back</button></section>
 {% elif page=='studio' %}
-<div class="tools"><h2>Teacher studio</h2><a class="link" href="/history">Game history →</a></div>
+<h2>Teacher studio</h2>
 <div class="grid"><section><h3>Question bank · {{questions|length}}</h3>
 <details><summary>＋ New question</summary>{{editor({})}}</details>
 {% for q in questions %}<div class="row"><input aria-label="Include question {{q.id}}" type="checkbox" form="create" name="q" value="{{q.id}}" checked><details><summary>{{q.prompt}}</summary>{{editor(q)}}</details></div>{% endfor %}
@@ -53,30 +38,6 @@
 <label>Seconds per question<select name="seconds"><option>10</option><option selected>20</option><option>30</option></select></label>
 <label><input type="checkbox" name="teams"> Team Battle</label>
 <button>Create room →</button></form></section></div>
-{% elif page=='history' %}
-<a class="link" href="/studio">← Teacher studio</a>
-<h2>Game history</h2>
-<section>
-{% for g in games %}
-<a class="past" href="/history/{{g.id}}">
-<div><small>{{g.finished}} UTC</small><h3>{{g.mode}} · Room {{g.code}}</h3>{{g.players}} player{{'s' if g.players != 1}}</div>
-<div><b>{{g.success}}% correct →</b><progress aria-label="Overall success" max="100" value="{{g.success}}"></progress></div>
-</a>
-{% else %}<p>No completed games yet. Select Show results after the final question to save a game.</p>{% endfor %}
-<div class="tools">{% if number>1 %}<a class="link" href="?page={{number-1}}">← Newer</a>{% endif %}
-{% if more %}<a class="link" href="?page={{number+1}}">Older →</a>{% endif %}</div>
-</section>
-{% elif page=='saved' %}
-<a class="link" href="/history">← Game history</a>
-<h2>{{data.mode}} · Room {{data.code}}</h2>
-<small>{{data.finished}} UTC</small>
-<div class="grid"><section>
-<a class="link" href="/history/{{game_id}}/results.csv">Download CSV ↓</a>
-{{chart(data)}}
-</section><section><h3>Final leaderboard</h3>
-{% for team,score in data.teams.items() %}<p>{{team}} · {{score}} avg</p>{% endfor %}
-{% for p in data.players %}<div class="row">{{p.name}} {{p.team}} <b>{{p.score}} pts</b></div>{% endfor %}
-</section></div>
 {% elif page=='room' %}
 <div id="live" data-phase="{{phase}}" data-index="{{room.index}}">
 <small>{{'TEAM BATTLE' if room.teams else 'CLASSIC'}} · {{'HOST' if host else room.players[uid].name}} · ROOM {{code}}</small>
@@ -90,8 +51,8 @@
 <h3>★ {% for p in room.standings() if p.score==top %}{{p.name}} {% endfor %} · {{top}} pts</h3>
 {% if room.teams %}{% set a=room.averages() %}<h3>{{'Team draw' if a.Coral==a.Indigo else ('Coral wins' if a.Coral>a.Indigo else 'Indigo wins')}}</h3>{% endif %}
 {% if host %}<a class="link" href="/room/{{code}}/results.csv">Download CSV ↓</a>
- · <a class="link" href="/history">Game history →</a>
-{{chart(data)}}{% endif %}
+<h3>Question statistics</h3>
+{% for prompt,c,w,b,rate in room.statistics() %}<p>{{prompt}}</p><progress max="100" value="{{rate}}"></progress> {{rate}}%<div>{{c}} correct · {{w}} wrong · {{b}} blank</div>{% endfor %}{% endif %}
 {% else %}
 {% set q=room.questions[room.index] %}{% set replies=room.answers[room.index] %}
 <small>QUESTION {{room.index+1}} / {{room.questions|length}} · {{left|round(0,'ceil')|int}}s · {{replies|length}} IN</small>

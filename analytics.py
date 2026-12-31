@@ -44,14 +44,3 @@ def results_csv(room):
     for prompt, *stats in room.statistics():
         writer.writerow(["Q: "+prompt, *stats])
     return output.getvalue()
-
-
-def report(room):
-    """Freeze public results only. Exclude session IDs and answer keys."""
-    rows = room.statistics()
-    attempts = len(room.players) * len(rows)
-    correct = sum(row[1] for row in rows)
-    return dict(mode="Team Battle" if room.teams else "Classic",
-                players=[p.copy() for p in room.standings()],
-                teams=room.averages(), questions=rows,
-                success=round(100 * correct / attempts, 1), csv=results_csv(room))

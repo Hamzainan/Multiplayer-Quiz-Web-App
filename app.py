@@ -8,23 +8,18 @@ from threading import RLock
 import click
 from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session, url_for
 
-import history
 import questions
-from analytics import report, results_csv
-from rooms import create_room, join_room, player_key
+from analytics import results_csv
+from rooms import create_room, join_room
 
 
 def create_app(database=None):
     app = Flask(__name__)
     path = Path(database) if database else Path(app.instance_path) / "quiz.db"
 
-    if path.is_file():
-        history.initialize(path)  # Upgrade existing question banks.
-
     @app.cli.command("init-db")
     def init_db():
         questions.initialize(path)
-        history.initialize(path)
         click.echo("Question bank ready.")
 
     @app.get("/health")
@@ -39,7 +34,7 @@ def create_app(database=None):
 
     app.secret_key = secrets.token_hex(32)
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", MAX_CONTENT_LENGTH=65536)
-    # Keep rooms local to this Flask process. Completed reports live in SQLite.
+    # Keep rooms local to this Flask process. Only the question bank survives a restart.
     rooms = {}
     lock = RLock()
 
@@ -76,27 +71,6 @@ def create_app(database=None):
         guard()
         return render_template("main.html", page="studio", questions=questions.bank(path))
 
-    @app.get("/history")
-    def archive():
-        guard()
-        number = request.args.get("page", 1, type=int)
-        if not 1 <= number <= 1_000_000:
-            abort(404)
-        games, more = history.recent(path, number)
-        return render_template("main.html", page="history", games=games, number=number, more=more)
-
-    @app.get("/history/<int:game_id>")
-    @app.get("/history/<int:game_id>/results.csv")
-    def saved_game(game_id):
-        guard()
-        data = history.get(path, game_id)
-        if not data:
-            abort(404)
-        if request.path.endswith(".csv"):
-            return Response(data["csv"], mimetype="text/csv",
-                            headers={"Content-Disposition": f"attachment; filename=quiz-{game_id}.csv"})
-        return render_template("main.html", page="saved", data=data, game_id=game_id)
-
     @app.post("/save")
     def save():
         guard()
@@ -126,7 +100,7 @@ def create_app(database=None):
         name = request.form["name"].strip()
         # Tabs share the session cookie. The player URL keeps their aliases separate.
         with lock:
-            join_room(rooms, code, player_key(session["uid"], name), name)
+            join_room(rooms, code, (session["uid"], name.casefold()), name)
         return redirect(url_for("play", code=code, alias=name))
 
     def access(code, alias=None):
@@ -138,7 +112,7 @@ def create_app(database=None):
                 abort(403)
             return room, None
         # Knowing another browser's player URL does not grant access to that player.
-        uid = player_key(session["uid"], alias)
+        uid = (session["uid"], alias.casefold())
         if uid not in room.players:
             abort(403)
         return room, uid
@@ -155,18 +129,12 @@ def create_app(database=None):
             if request.method == "POST":
                 index = request.form.get("index", type=int)
                 if host:
-                    try:
-                        room.advance(index, now, lambda: history.save(path, code, report(room)))
-                    except sqlite3.Error:
-                        app.logger.exception("Saving quiz results failed")
-                        return render_template("main.html", page="error",
-                                               message="Could not save results. Go back and retry."), 503
+                    room.advance(index, now)
                 else:
                     room.answer(uid, index, request.form.get("choice", type=int), now)
                 return redirect(request.path)
             phase = room.phase(now)
             return render_template("main.html", page="room", room=room, host=host,
-                                   data=report(room) if host and phase == "finished" else None,
                                    code=code, phase=phase, uid=uid, left=max(0,room.deadline-now))
 
     @app.get("/room/<code>/results.csv")
