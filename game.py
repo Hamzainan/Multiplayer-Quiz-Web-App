@@ -23,12 +23,15 @@ class Game:
             return "review"
         return "playing"
 
-    def advance(self, index, now):
+    def advance(self, index, now, on_finish=None):
         # Reject a stale host action, such as a double click on Next.
         if index != self.index or self.phase(now) not in ("lobby", "review"):
             raise ValueError("Refresh the room before advancing.")
         if len(self.players) < (2 if self.teams else 1):
             raise ValueError("More players needed.")
+        # Save before leaving review so a failed write can be retried.
+        if on_finish is not None and index + 1 == len(self.questions):
+            on_finish()
         self.index += 1
         self.deadline = now + self.seconds
 

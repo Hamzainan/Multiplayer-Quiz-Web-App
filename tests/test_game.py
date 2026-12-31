@@ -61,3 +61,18 @@ class Rules(unittest.TestCase):
         with self.assertRaises(ValueError):
             room.answer("a", 0, 4, 1)
         self.assertEqual(room.phase(10), "review")
+
+    def test_finish_hook_only_once_and_retry(self):
+        from unittest.mock import Mock
+        save = Mock(side_effect=[OSError(), None])
+        room = Room([{"correct_index": 0}], False, 10)
+        room.join("a", "Sky")
+        room.advance(-1, 0, save)
+        save.assert_not_called()
+        with self.assertRaises(OSError):
+            room.advance(0, 10, save)
+        self.assertEqual(room.phase(10), "review")
+        room.advance(0, 11, save)
+        with self.assertRaises(ValueError):
+            room.advance(0, 12, save)
+        self.assertEqual(save.call_count, 2)
